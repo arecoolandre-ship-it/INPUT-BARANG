@@ -243,8 +243,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const pad = n => String(n).padStart(2,'0');
 function todayISO(off=0){
   const d = new Date(Date.now() + off*864e5);
-  const j = new Date(d.toLocaleString('en-US',{timeZone:'Asia/Jakarta'}));
-  return `${j.getFullYear()}-${pad(j.getMonth()+1)}-${pad(j.getDate())}`;
+  const j = new Date(d.getTime() + 7*36e5); // WIB = UTC+7
+  return `${j.getUTCFullYear()}-${pad(j.getUTCMonth()+1)}-${pad(j.getUTCDate())}`;
 }
 function addDays(iso, n){ const [y,m,d]=iso.split('-').map(Number); const x=new Date(Date.UTC(y,m-1,d+n)); return x.toISOString().slice(0,10); }
 function fmt(iso, withDay){ if(!iso) return '-'; const [y,m,d]=iso.split('-').map(Number); const w = new Date(Date.UTC(y,m-1,d)).getUTCDay(); return (withDay?HARI[w]+', ':'')+d+' '+BLN[m-1]+' '+y; }
@@ -283,6 +283,10 @@ async function load(){
 
 function prep(){
   const T = todayISO();
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  DATA.suppliers.forEach(s=>Object.values(s.p||{}).forEach(pp=>Object.values(pp).forEach(f=>{
+    f.d = (Array.isArray(f.d)?f.d:[]).map(x=>String(x).trim()).filter(x=>ISO.test(x)).sort(); f.t=String(f.t??''); f.s=String(f.s??''); f.n=String(f.n??''); })));
+  DATA.inputs = DATA.inputs || [];
   // periode aktif: yang sedang berjalan (hari ini di antara tgl awal-3 hari & akhir+3 hari), atau yang terdekat ke depan
   DATA.periods.forEach(p=>{
     let mn=null,mx=null;
