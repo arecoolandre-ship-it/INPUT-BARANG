@@ -134,6 +134,10 @@
   .btn{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600}
   .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
   .err-msg{color:var(--low);font-size:13px;min-height:18px}
+  .row.use{--c:var(--navy)}.row.up{--c:var(--ok)}
+  .row.use .tag,.row.up .tag{white-space:normal;color:var(--muted);font-weight:500}
+  .row.use .state,.row.up .state{flex-direction:column;align-items:stretch;gap:6px}
+  .row.use .bar,.row.up .bar{flex:none;width:100%}
   .cfq{font:600 34px/1.1 var(--body);margin:6px 0 2px;overflow-wrap:anywhere;color:var(--red)}
   .cfw{background:var(--low-bg);color:var(--low);border-radius:8px;padding:9px 11px;font-size:13.5px;margin-top:10px}
   .row.hist{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
@@ -166,9 +170,6 @@
     .acts .btn{flex:1;min-height:48px}
     .item,.row{padding:12px}
   }
-  #viewLibur{margin:-4px -2px 0}
-  #liburFrame{display:block;width:100%;height:calc(100dvh - var(--hh,64px) - 40px);min-height:480px;border:0;border-radius:12px;background:var(--paper)}
-  @media(max-width:639px){#viewLibur{margin:-8px -14px 0}#liburFrame{border-radius:0;height:calc(100dvh - var(--hh,64px) - 8px)}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -194,12 +195,8 @@
     <button role="tab" id="tabDash" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dashboard</span></button>
     <button role="tab" id="tabInput" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Input stok</span></button>
     <button role="tab" id="tabList" aria-selected="false"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Daftar barang</span></button>
+    <button type="button" id="navIn"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>Barang masuk</span></button>
     <button role="tab" id="tabHist" aria-selected="false"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span>Riwayat</span></button>
-    <div class="sect">Libur Supplier</div>
-    <button role="tab" id="tabLibStatus" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg><span>Status supplier</span></button>
-    <button role="tab" id="tabLibPo" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg><span>Batas PO</span></button>
-    <button role="tab" id="tabLibCal" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Kalender libur</span></button>
-    <button role="tab" id="tabLibForm" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/></svg><span>Isi jadwal libur</span></button>
     <div class="sect">Data</div>
     <button type="button" id="navSync"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span>Sinkronkan sekarang</span></button>
   </nav>
@@ -214,8 +211,7 @@
   <section id="viewInput" hidden></section>
   <section id="viewList" hidden></section>
   <section id="viewHist" hidden></section>
-  <section id="viewLibur" hidden><iframe id="liburFrame" title="Jadwal Libur Supplier"></iframe></section>
-  <div class="sub" style="text-align:center;margin-top:28px">Versi 22 Nov 2026</div>
+  <div class="sub" style="text-align:center;margin-top:28px">Versi 11 Des 2026</div>
 </main>
 
 <button class="fab" id="fab" hidden>Input barang</button>
@@ -255,16 +251,37 @@
 </dialog>
 
 <dialog id="cfDlg">
-  <h3>Periksa dulu</h3>
+  <h3 id="cfTitle">Periksa dulu</h3>
   <div class="name" id="cfName"></div>
   <div class="sub" id="cfSub"></div>
   <div class="cfq" id="cfQty"></div>
   <div class="sub" id="cfLimit"></div>
   <div class="cfw" id="cfWarn" hidden></div>
-  <p class="sub" style="margin:12px 0 0">Setelah disimpan, stok tidak bisa diubah dan ikut tercatat di laporan WhatsApp.</p>
+  <p class="sub" style="margin:12px 0 0" id="cfNote">Setelah disimpan, stok tidak bisa diubah dan ikut tercatat di laporan WhatsApp.</p>
   <div class="acts">
     <button class="btn" id="cfNo" type="button" autofocus>Periksa lagi</button>
     <button class="btn pri" id="cfYes" type="button">Simpan</button>
+  </div>
+</dialog>
+
+<dialog id="inDlg">
+  <h3>Barang masuk</h3>
+  <p class="sub" style="margin:0 0 10px">Catat barang yang baru datang (restock) supaya perhitungan pemakaian akurat. Ini tidak mengubah stok di spreadsheet.</p>
+  <label class="f"><span>Grup</span><select id="iGroup"></select></label>
+  <label class="f" id="iLocWrap" hidden><span>Area</span><select id="iLoc"></select></label>
+  <label class="f"><span>Cari barang (SKU atau nama)</span>
+    <input id="iSearch" type="search" autocomplete="off" placeholder="Ketik SKU atau nama barang"></label>
+  <div class="sugg" id="iSugg"></div>
+  <div class="chosen" id="iChosen" hidden>
+    <div class="name" id="iName"></div>
+    <div class="sub" id="iSub"></div>
+    <label class="f" style="margin:10px 0 0"><span>Jumlah yang masuk beserta satuan, contoh: 3 CTN</span>
+      <input id="iQty" type="text" autocomplete="off" placeholder="3 CTN"></label>
+  </div>
+  <div class="err-msg" id="iErr"></div>
+  <div class="acts">
+    <button class="btn" id="iCancel" type="button">Batal</button>
+    <button class="btn pri" id="iSave" type="button">Simpan</button>
   </div>
 </dialog>
 
@@ -293,11 +310,8 @@ const $ = s => document.querySelector(s);
 const DEFAULT_GROUPS = ['FRIED CHICKEN','ANEKA','ODEN','RAMBI'];
 const S = { sheet:null, items:[], groups:[], version:'', tab:'dash', group:'ALL', inGroup:null, inLoc:null, sender:'', q:'',
             showEmpty:false, editing:false, pending:false, retention:2, saving:0, sending:false, confirming:false,
-            hist:{ days:14, rows:[], loaded:false, loading:false, err:'' } };
-const LIB_TABS = {
-  libStatus:{ v:'status', btn:'tabLibStatus' }, libPo:{ v:'po', btn:'tabLibPo' },
-  libCal:{ v:'cal', btn:'tabLibCal' }, libForm:{ v:'form', btn:'tabLibForm' }
-};
+            hist:{ days:14, rows:[], loaded:false, loading:false, err:'' },
+            use:{ rows:[], loaded:false, loading:false, err:'', at:0, mode:'week', per:0 } };
 const same = (a,b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
 try{ S.sender = localStorage.getItem('sender') || ''; }catch(_){}
 const NO_LOC = '(TANPA LOKASI)';
@@ -416,7 +430,6 @@ function filtered(){
     (!q || it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q)));
 }
 function render(){
-  if (LIB_TABS[S.tab]){ $('.tools').hidden = true; $('#fab').hidden = true; return; }
   renderChips();
   const inp = S.tab === 'input';
   $('.tools').hidden = inp && !inItems();
@@ -448,7 +461,8 @@ function toggleNewGroup(){ $('#aNewWrap').hidden = !(D.mode === 'new' && $('#aGr
 function renderDash(){
   renderDashTop();
   $('#viewDash').insertAdjacentHTML('beforeend',
-    '<div class="sec">Sudah diinput per grup</div><div class="sub" style="margin-bottom:4px">Barang yang sudah diinput, dikelompokkan per grup.</div>' + doneHtml());
+    '<div id="useBox"></div><div class="sec">Sudah diinput per grup</div><div class="sub" style="margin-bottom:4px">Barang yang sudah diinput, dikelompokkan per grup.</div>' + doneHtml());
+  renderUse();
 }
 function renderDashTop(){
   const all = filtered().filter(i => i.limit != null);
@@ -672,16 +686,19 @@ function noteAuto(r){
   return true;
 }
 // Kotak konfirmasi: menampilkan barang dan jumlah yang akan disimpan. Hasilnya true (simpan) atau false (periksa lagi).
-function confirmQty(it, q){
+function confirmQty(it, q, o){
+  o = o || {};
   return new Promise(res => {
     S.confirming = true;
+    $('#cfTitle').textContent = o.title || 'Periksa dulu';
+    $('#cfNote').textContent = o.note || 'Setelah disimpan, stok tidak bisa diubah dan ikut tercatat di laporan WhatsApp.';
     $('#cfName').textContent = it.name;
     $('#cfSub').textContent = [it.sku, it.group, it.location].filter(Boolean).join('   ');
-    $('#cfQty').textContent = q.text;
-    $('#cfLimit').textContent = 'Limit ' + (it.limitText || '-');
+    $('#cfQty').textContent = (o.prefix || '') + q.text;
+    $('#cfLimit').textContent = o.noLimit ? '' : 'Limit ' + (it.limitText || '-');
     // peringatan bila angka jauh lebih besar dari limit (sering akibat salah ketik, mis. 50 padahal 5)
     const w = $('#cfWarn');
-    const big = it.limit > 0 && it.limitUnit && same(q.unit, it.limitUnit) && q.num >= it.limit * 10;
+    const big = !o.noWarn && it.limit > 0 && it.limitUnit && same(q.unit, it.limitUnit) && q.num >= it.limit * 10;
     w.hidden = !big;
     if (big) w.textContent = `Jumlah ini ${Math.round(q.num / it.limit)} kali lipat dari limit. Pastikan angkanya sudah benar.`;
     const d = $('#cfDlg');
@@ -740,7 +757,7 @@ async function saveField(input){
   S.saving++;
   try{
     const res = await call('saveCell', S.sheet, row, 'stock', q.text, S.sender.trim(), histMeta(it, q));
-    S.hist.loaded = false;                              // riwayat perlu dimuat ulang
+    S.hist.loaded = false; S.use.at = 0;               // riwayat dan pemakaian perlu dimuat ulang
     if (!noteAuto(res)) sync('', 'Tersimpan ke spreadsheet dan terkunci');
     const cur = document.querySelector(`[data-item="${row}"]`);
     if (cur) cur.outerHTML = itemHtml(it);              // tampilkan versi terkunci
@@ -755,6 +772,214 @@ async function saveField(input){
 }
 
 /* ---------- interaksi ---------- */
+/* ---------- pemakaian barang: selisih antar input + barang masuk ---------- */
+const USE_DAYS = 130;                         // jarak data yang diambil (cukup untuk 4 bulan)
+const r2 = n => Math.round(n * 100) / 100;
+async function loadUse(){
+  const U = S.use;
+  if (U.loading || !S.sheet) return;
+  U.loading = true; U.err = '';
+  try{
+    U.rows = ((await call('getHistory', S.sheet, USE_DAYS)) || []).slice().sort((a, b) => a.t - b.t);
+  }catch(e){ U.err = (e && e.message) || String(e); U.rows = []; }
+  U.loaded = true; U.at = Date.now(); U.loading = false;
+  renderUse();
+}
+// Mengubah catatan riwayat menjadi kejadian: use (berkurang), up (bertambah tanpa catatan masuk), in (barang masuk).
+// Rumus: berkurang = stok sebelumnya + barang masuk di antaranya - stok sekarang. Hanya dibandingkan bila satuannya sama.
+function calcUsage(rows){
+  const by = new Map();
+  rows.forEach(r => {
+    const k = String(r.group).toUpperCase() + '|' + r.sku;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(r);
+  });
+  const ev = [];
+  by.forEach((list, key) => {
+    list.sort((a, b) => a.t - b.t);
+    let prev = null, masuk = 0;
+    list.forEach(r => {
+      if (r.num == null || !r.unit) return;
+      const base = { key, group:r.group, sku:r.sku, name:r.name, unit:String(r.unit).toUpperCase(), t:r.t };
+      if (r.kind === 'MASUK'){
+        ev.push(Object.assign({ type:'in', amt:r.num }, base));
+        if (prev && same(prev.unit, r.unit)) masuk += r.num;
+        return;
+      }
+      if (prev && same(prev.unit, r.unit)){
+        const used = r2(prev.num + masuk - r.num);
+        if (used > 0) ev.push(Object.assign({ type:'use', amt:used }, base));
+        else if (used < 0) ev.push(Object.assign({ type:'up', amt:-used }, base));
+      }
+      prev = r; masuk = 0;
+    });
+  });
+  return ev;
+}
+function aggUse(ev, from, to){
+  const q = S.q.trim().toLowerCase(), map = new Map();
+  ev.forEach(e => {
+    if (e.t < from || e.t >= to) return;
+    if (S.group !== 'ALL' && !same(e.group, S.group)) return;
+    if (q && !(String(e.name).toLowerCase().includes(q) || String(e.sku).toLowerCase().includes(q))) return;
+    const k = e.key + '|' + e.unit;
+    let a = map.get(k);
+    if (!a){ a = { key:k, group:e.group, sku:e.sku, name:e.name, unit:e.unit, use:0, up:0, inn:0, n:0, evs:[] }; map.set(k, a); }
+    if (e.type === 'use'){ a.use += e.amt; a.n++; } else if (e.type === 'up') a.up += e.amt; else a.inn += e.amt;
+    a.evs.push(e);
+  });
+  return [...map.values()].map(a => { a.use = r2(a.use); a.up = r2(a.up); a.inn = r2(a.inn); return a; })
+    .sort((a, b) => b.use - a.use || b.inn - a.inn || String(a.name).localeCompare(String(b.name)));
+}
+function weekStart(t){ const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }   // awal minggu = Senin
+function usePeriods(mode){
+  const out = [], now = new Date();
+  if (mode === 'week'){
+    for (let i = 0; i < 8; i++){
+      const a = weekStart(now); a.setDate(a.getDate() - 7 * i);
+      const b = new Date(a); b.setDate(b.getDate() + 7);
+      out.push({ from:a.getTime(), to:b.getTime(), label: i === 0 ? 'Minggu ini' : i === 1 ? 'Minggu lalu' : fmtD(a) + ' - ' + fmtD(b.getTime() - 1) });
+    }
+  } else {
+    for (let i = 0; i < 4; i++){
+      const a = new Date(now.getFullYear(), now.getMonth() - i, 1), b = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      out.push({ from:a.getTime(), to:b.getTime(), label:a.toLocaleDateString('id-ID', { month:'long', year:'numeric' }) });
+    }
+  }
+  return out;
+}
+// rincian pemakaian per minggu di dalam satu bulan (minggu mulai Senin)
+function weekParts(a, p){
+  const out = [], d = weekStart(p.from);
+  while (d.getTime() < p.to){
+    const n = new Date(d); n.setDate(n.getDate() + 7);
+    const lo = Math.max(d.getTime(), p.from), hi = Math.min(n.getTime(), p.to);
+    out.push(r2(a.evs.filter(e => e.type === 'use' && e.t >= lo && e.t < hi).reduce((x, e) => x + e.amt, 0)));
+    d.setTime(n.getTime());
+  }
+  return out;
+}
+function renderUse(){
+  const box = $('#useBox'); if (!box) return;
+  const U = S.use, per = usePeriods(U.mode);
+  if (U.per >= per.length) U.per = 0;
+  const head = `<div class="sec">Pemakaian barang</div>
+    <div class="sub" style="margin-bottom:8px">Berkurangnya stok dihitung dari selisih dua input barang yang sama, ditambah barang masuk yang dicatat.</div>
+    <div class="chips" style="margin-bottom:8px">
+      <button class="chip" data-umode="week" aria-pressed="${U.mode === 'week'}">Mingguan</button>
+      <button class="chip" data-umode="month" aria-pressed="${U.mode === 'month'}">Bulanan</button></div>
+    <div class="chips" style="margin-bottom:12px">${per.map((p, i) => `<button class="chip" data-uper="${i}" aria-pressed="${i === U.per}">${esc(p.label)}</button>`).join('')}</div>`;
+  if (!U.loaded){
+    box.innerHTML = head + '<div class="empty-box">Memuat data pemakaian…</div>';
+    loadUse(); return;
+  }
+  if (U.err){
+    box.innerHTML = head + `<div class="empty-box">Data pemakaian belum bisa dimuat: ${esc(U.err)}<br><br>Pastikan Api.gs terbaru sudah dipasang dan di-deploy sebagai New version.<br><br><button class="btn" id="uRetry">Coba lagi</button></div>`;
+    return;
+  }
+  if (!U.loading && Date.now() - U.at > 120000) setTimeout(loadUse, 0);      // perbarui diam-diam
+  const p = per[U.per], rows = aggUse(calcUsage(U.rows), p.from, p.to);
+  const used = rows.filter(a => a.use > 0);
+  const maxBy = {}; used.forEach(a => { maxBy[a.unit] = Math.max(maxBy[a.unit] || 0, a.use); });
+  const nIn = rows.filter(a => a.inn > 0).length, nUp = rows.filter(a => a.up > 0).length;
+  const sub = [nIn ? `${nIn} barang ada yang masuk` : '', nUp ? `${nUp} barang bertambah tanpa catatan masuk` : ''].filter(Boolean).join(', ');
+  const list = rows.slice(0, 40).map(a => {
+    const bits = [];
+    if (a.use > 0) bits.push(`${a.n}x berkurang`);
+    if (a.inn) bits.push(`masuk +${fmt(a.inn)} ${a.unit}`);
+    if (a.up) bits.push(`bertambah +${fmt(a.up)} ${a.unit} (belum dicatat masuk)`);
+    if (U.mode === 'month' && a.use > 0) bits.push('per minggu: ' + weekParts(a, p).map((v, i) => 'M' + (i + 1) + ' ' + fmt(v)).join(' · '));
+    const w = a.use > 0 ? Math.max(4, Math.round(a.use / maxBy[a.unit] * 100)) : 0;
+    return `<div class="row ${a.use > 0 ? 'use' : 'up'}">
+      <div><div class="name">${esc(a.name)}</div><div class="sub">${esc(a.sku)} &nbsp; ${esc(a.group)}</div></div>
+      <div class="qty">${a.use > 0 ? '-' + esc(fmt(a.use)) + ' <small>' + esc(a.unit) + '</small>' : '<small>tidak berkurang</small>'}</div>
+      <div class="state"><div class="bar"><i style="width:${w}%"></i></div><span class="tag">${esc(bits.join(' · '))}</span></div>
+    </div>`;
+  }).join('');
+  box.innerHTML = head + `<div class="summary">
+      <h2>${used.length} barang berkurang</h2>
+      <p>${esc(p.label)}${sub ? '. ' + esc(sub) : ''}${U.mode === 'month' ? '. M1, M2, dst. = minggu ke-1, ke-2, dst. dalam bulan itu (minggu mulai hari Senin).' : ''}</p></div>` +
+    (rows.length ? `<div class="list">${list}</div>${rows.length > 40 ? `<div class="sub" style="margin-top:8px">dan ${rows.length - 40} barang lainnya</div>` : ''}`
+      : '<div class="empty-box">Belum ada data pemakaian pada periode ini. Satu barang butuh minimal 2 kali input, dan hanya terhitung sejak Api.gs terbaru dipasang.</div>');
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-umode]');
+  if (m){ S.use.mode = m.dataset.umode; S.use.per = 0; renderUse(); return; }
+  const pp = e.target.closest('[data-uper]');
+  if (pp){ S.use.per = Number(pp.dataset.uper); renderUse(); return; }
+  if (e.target.id === 'uRetry'){ S.use.loaded = false; renderUse(); }
+});
+
+/* ---------- barang masuk (restock) ---------- */
+const IN = { chosen:null };
+const inPool = () => S.items.filter(i => same(i.group, $('#iGroup').value) && inLocation(i, $('#iLoc').value));
+function fillInLoc(){
+  const g = $('#iGroup').value, locs = groupLocs(g).filter(l => l !== NO_LOC);
+  $('#iLocWrap').hidden = !locs.length;
+  $('#iLoc').innerHTML = '<option value="">Semua area</option>' + locs.map(l => `<option value="${esc(l)}">${esc(locLabel(l))}</option>`).join('');
+}
+function renderInSugg(){
+  const box = $('#iSugg');
+  if (IN.chosen){ box.innerHTML = ''; return; }
+  const q = $('#iSearch').value.trim(), pool = inPool(), list = pool.filter(it => !q || matches(it, q));
+  box.innerHTML = list.length
+    ? list.slice(0, 60).map(it => `<button type="button" class="opt-item" data-ichoose="${it.row}"><span class="name">${esc(it.name)}</span><span class="sub">${esc(it.sku)} &nbsp; ${esc(it.unit)}</span></button>`).join('')
+    : `<div class="sub" style="padding:4px 2px">${pool.length ? 'Tidak ada barang yang cocok.' : 'Grup ini belum punya barang di spreadsheet.'}</div>`;
+}
+function resetIn(){ IN.chosen = null; $('#iChosen').hidden = true; $('#iErr').textContent = ''; $('#iSave').disabled = false; }
+function chooseIn(row){
+  const it = S.items.find(i => i.row === row); if (!it) return;
+  IN.chosen = it;
+  $('#iSearch').value = it.name;
+  $('#iName').textContent = it.name;
+  $('#iSub').textContent = `${it.sku}   ${it.unit}`;
+  $('#iQty').placeholder = '3 ' + (it.limitUnit || unitOptions(it)[0] || 'CTN');
+  $('#iQty').value = '';
+  $('#iChosen').hidden = false;
+  renderInSugg();
+  $('#iQty').focus();
+}
+function openIncoming(){
+  openDrawer(false);
+  if (!senderOk()){ askName(); return; }              // nama pengirim wajib diisi dulu
+  resetIn();
+  $('#iGroup').innerHTML = allGroups().map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+  if (S.inGroup && [...$('#iGroup').options].some(o => o.value === S.inGroup)) $('#iGroup').value = S.inGroup;
+  fillInLoc();
+  $('#iSearch').value = '';
+  renderInSugg();
+  $('#inDlg').showModal();
+  setTimeout(() => $('#iSearch').focus(), 50);
+}
+$('#navIn').onclick = openIncoming;
+$('#iCancel').onclick = () => $('#inDlg').close();
+$('#iSearch').addEventListener('input', () => { resetIn(); renderInSugg(); });
+$('#iGroup').addEventListener('change', () => { fillInLoc(); resetIn(); renderInSugg(); });
+$('#iLoc').addEventListener('change', () => { resetIn(); renderInSugg(); });
+$('#iSugg').addEventListener('click', e => { const b = e.target.closest('[data-ichoose]'); if (b) chooseIn(Number(b.dataset.ichoose)); });
+$('#iSave').onclick = async () => {
+  $('#iErr').textContent = '';
+  const it = IN.chosen;
+  if (!it){ $('#iErr').textContent = 'Pilih barang dari daftar dulu.'; return; }
+  if (!senderOk()){ $('#iErr').textContent = 'Isi nama pengirim dulu.'; return; }
+  const q = parseQty($('#iQty').value, it);
+  if (q.error){ $('#iErr').textContent = q.error; return; }
+  if (!(q.num > 0)){ $('#iErr').textContent = 'Jumlah barang masuk harus lebih dari 0.'; return; }
+  $('#iSave').disabled = true;
+  const ok = await confirmQty(it, q, { title:'Periksa barang masuk', prefix:'+ ', noLimit:true, noWarn:true,
+    note:'Barang masuk dicatat untuk menghitung pemakaian. Tidak mengubah stok di spreadsheet dan tidak bisa diubah setelah disimpan.' });
+  if (!ok){ $('#iSave').disabled = false; flushPending(); return; }
+  try{
+    await call('addIncoming', S.sheet, q.text, S.sender.trim(), histMeta(it, q));
+    S.use.at = 0; S.hist.loaded = false;
+    $('#inDlg').close();
+    sync('', `Barang masuk ${it.name} +${q.text} tercatat`);
+    if (S.tab === 'dash') renderUse();
+  }catch(e){ $('#iErr').textContent = e.message || String(e); }
+  $('#iSave').disabled = false;
+  flushPending();
+};
+
 /* ---------- riwayat & tren ---------- */
 const stColor = { low:'var(--low)', edge:'var(--edge)', ok:'var(--ok)', mismatch:'var(--mis)', empty:'var(--none)', none:'var(--none)' };
 const fmtDT = t => new Date(t).toLocaleString('id-ID', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
@@ -802,6 +1027,7 @@ function spark(rows, big){
 function histAgg(){
   const q = S.q.trim().toLowerCase(), map = new Map();
   S.hist.rows.forEach(r => {
+    if (r.kind === 'MASUK') return;
     if (S.group !== 'ALL' && !same(r.group, S.group)) return;
     if (q && !(String(r.name).toLowerCase().includes(q) || String(r.sku).toLowerCase().includes(q))) return;
     const k = String(r.group).toUpperCase() + '|' + r.sku;
@@ -979,29 +1205,9 @@ function setTab(t){
   $('#tabList').setAttribute('aria-selected', t==='list');
   $('#tabHist').setAttribute('aria-selected', t==='hist');
   $('#viewDash').hidden = t!=='dash'; $('#viewInput').hidden = t!=='input'; $('#viewList').hidden = t!=='list'; $('#viewHist').hidden = t!=='hist';
-  Object.keys(LIB_TABS).forEach(k => $('#' + LIB_TABS[k].btn).setAttribute('aria-selected', t===k));
-  $('#viewLibur').hidden = !LIB_TABS[t];
-  if (LIB_TABS[t]) openLibur(LIB_TABS[t].v);
   render();
-  window.scrollTo(0,0);
 }
-const TITLES = { dash:'Dashboard', input:'Input stok', list:'Daftar barang', hist:'Riwayat',
-  libStatus:'Status supplier', libPo:'Batas PO supplier', libCal:'Kalender libur supplier', libForm:'Isi jadwal libur' };
-
-/* ---------- menu Libur Supplier (halaman libur-supplier/ dimuat di dalam frame) ---------- */
-function openLibur(v){
-  const f = $('#liburFrame');
-  if (!f.getAttribute('src')) f.src = 'libur-supplier/libur.html?embed=1&tab=' + v;
-  else { try{ f.contentWindow.postMessage({ liburTab: v }, '*'); }catch(_){} }
-}
-window.addEventListener('message', e => {
-  const v = e.data && e.data.liburNav; if (!v) return;
-  const k = Object.keys(LIB_TABS).find(x => LIB_TABS[x].v === v);
-  if (k && S.tab !== k){
-    S.tab = k; $('#pageTitle').textContent = TITLES[k];
-    Object.keys(LIB_TABS).forEach(x => $('#' + LIB_TABS[x].btn).setAttribute('aria-selected', x===k));
-  }
-});
+const TITLES = { dash:'Dashboard', input:'Input stok', list:'Daftar barang', hist:'Riwayat' };
 function openDrawer(o){
   $('#drawer').classList.toggle('open', o);
   $('#scrim').hidden = !o;
@@ -1020,7 +1226,6 @@ $('#tabDash').onclick = () => setTab('dash');
 $('#tabInput').onclick = () => setTab('input');
 $('#tabList').onclick = () => setTab('list');
 $('#tabHist').onclick = () => setTab('hist');
-Object.keys(LIB_TABS).forEach(k => { $('#' + LIB_TABS[k].btn).onclick = () => setTab(k); });
 
 /* input stok lewat pencarian + tambah barang baru */
 const D = { mode:'pick', chosen:null };
@@ -1116,7 +1321,7 @@ $('#aSave').onclick = async () => {
     if (it.stock != null){ $('#aErr').textContent = 'Stok barang ini sudah diinput dan terkunci.'; $('#aSave').disabled = false; return; }
     try{
       const res = await call('saveCell', S.sheet, it.row, 'stock', q.text, S.sender.trim(), histMeta(it, q));
-      S.hist.loaded = false;
+      S.hist.loaded = false; S.use.at = 0;
       it.stock = q.num; it.stockUnit = q.unit; it.stockText = q.text; it.ts = Date.now();
       $('#dlg').close();
       render();
