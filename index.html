@@ -276,6 +276,8 @@
 <dialog id="inDlg">
   <h3>Barang masuk</h3>
   <p class="sub" style="margin:0 0 10px">Catat barang yang baru datang (restock) supaya perhitungan pemakaian akurat. Ini tidak mengubah stok di spreadsheet.</p>
+  <label class="f"><span>Kunci barang masuk</span>
+    <input id="iPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan kunci"></label>
   <label class="f"><span>Grup</span><select id="iGroup"></select></label>
   <label class="f" id="iLocWrap" hidden><span>Area</span><select id="iLoc"></select></label>
   <label class="f"><span>Cari barang (SKU atau nama)</span>
@@ -961,9 +963,11 @@ function openIncoming(){
   if (S.inGroup && [...$('#iGroup').options].some(o => o.value === S.inGroup)) $('#iGroup').value = S.inGroup;
   fillInLoc();
   $('#iSearch').value = '';
+  let pin = ''; try{ pin = sessionStorage.getItem('inPin') || ''; }catch(_){}
+  $('#iPin').value = pin;
   renderInSugg();
   $('#inDlg').showModal();
-  setTimeout(() => $('#iSearch').focus(), 50);
+  setTimeout(() => (pin ? $('#iSearch') : $('#iPin')).focus(), 50);
 }
 $('#navIn').onclick = openIncoming;
 $('#iCancel').onclick = () => $('#inDlg').close();
@@ -973,6 +977,8 @@ $('#iLoc').addEventListener('change', () => { resetIn(); renderInSugg(); });
 $('#iSugg').addEventListener('click', e => { const b = e.target.closest('[data-ichoose]'); if (b) chooseIn(Number(b.dataset.ichoose)); });
 $('#iSave').onclick = async () => {
   $('#iErr').textContent = '';
+  const pin = $('#iPin').value.trim();
+  if (!pin){ $('#iErr').textContent = 'Masukkan kunci barang masuk dulu.'; return; }
   const it = IN.chosen;
   if (!it){ $('#iErr').textContent = 'Pilih barang dari daftar dulu.'; return; }
   if (!senderOk()){ $('#iErr').textContent = 'Isi nama pengirim dulu.'; return; }
@@ -984,12 +990,16 @@ $('#iSave').onclick = async () => {
     note:'Barang masuk dicatat untuk menghitung pemakaian. Tidak mengubah stok di spreadsheet dan tidak bisa diubah setelah disimpan.' });
   if (!ok){ $('#iSave').disabled = false; flushPending(); return; }
   try{
-    await call('addIncoming', S.sheet, q.text, S.sender.trim(), histMeta(it, q));
+    await call('addIncoming', S.sheet, q.text, S.sender.trim(), histMeta(it, q), pin);
+    try{ sessionStorage.setItem('inPin', pin); }catch(_){}
     S.use.at = 0; S.hist.loaded = false;
     $('#inDlg').close();
     sync('', `Barang masuk ${it.name} +${q.text} tercatat`);
     if (S.tab === 'dash') renderUse();
-  }catch(e){ $('#iErr').textContent = e.message || String(e); }
+  }catch(e){
+    $('#iErr').textContent = e.message || String(e);
+    if (/Kunci salah/.test($('#iErr').textContent)){ try{ sessionStorage.removeItem('inPin'); }catch(_){} }
+  }
   $('#iSave').disabled = false;
   flushPending();
 };
