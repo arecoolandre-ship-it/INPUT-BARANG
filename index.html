@@ -170,6 +170,9 @@
     .acts .btn{flex:1;min-height:48px}
     .item,.row{padding:12px}
   }
+  #viewLibur{margin:-4px -2px 0}
+  #liburFrame{display:block;width:100%;height:calc(100dvh - var(--hh,64px) - 40px);min-height:480px;border:0;border-radius:12px;background:var(--paper)}
+  @media(max-width:639px){#viewLibur{margin:-8px -14px 0}#liburFrame{border-radius:0;height:calc(100dvh - var(--hh,64px) - 8px)}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -197,6 +200,11 @@
     <button role="tab" id="tabList" aria-selected="false"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Daftar barang</span></button>
     <button type="button" id="navIn"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>Barang masuk</span></button>
     <button role="tab" id="tabHist" aria-selected="false"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span>Riwayat</span></button>
+    <div class="sect">Libur Supplier</div>
+    <button role="tab" id="tabLibStatus" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg><span>Status supplier</span></button>
+    <button role="tab" id="tabLibPo" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg><span>Batas PO</span></button>
+    <button role="tab" id="tabLibCal" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Kalender libur</span></button>
+    <button role="tab" id="tabLibForm" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/></svg><span>Isi jadwal libur</span></button>
     <div class="sect">Data</div>
     <button type="button" id="navSync"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span>Sinkronkan sekarang</span></button>
   </nav>
@@ -211,6 +219,7 @@
   <section id="viewInput" hidden></section>
   <section id="viewList" hidden></section>
   <section id="viewHist" hidden></section>
+  <section id="viewLibur" hidden><iframe id="liburFrame" title="Jadwal Libur Supplier"></iframe></section>
   <div class="sub" style="text-align:center;margin-top:28px">Versi 11 Des 2026</div>
 </main>
 
@@ -312,6 +321,10 @@ const S = { sheet:null, items:[], groups:[], version:'', tab:'dash', group:'ALL'
             showEmpty:false, editing:false, pending:false, retention:2, saving:0, sending:false, confirming:false,
             hist:{ days:14, rows:[], loaded:false, loading:false, err:'' },
             use:{ rows:[], loaded:false, loading:false, err:'', at:0, mode:'week', per:0 } };
+const LIB_TABS = {
+  libStatus:{ v:'status', btn:'tabLibStatus' }, libPo:{ v:'po', btn:'tabLibPo' },
+  libCal:{ v:'cal', btn:'tabLibCal' }, libForm:{ v:'form', btn:'tabLibForm' }
+};
 const same = (a,b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
 try{ S.sender = localStorage.getItem('sender') || ''; }catch(_){}
 const NO_LOC = '(TANPA LOKASI)';
@@ -430,6 +443,7 @@ function filtered(){
     (!q || it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q)));
 }
 function render(){
+  if (LIB_TABS[S.tab]){ $('.tools').hidden = true; $('#fab').hidden = true; return; }
   renderChips();
   const inp = S.tab === 'input';
   $('.tools').hidden = inp && !inItems();
@@ -1205,9 +1219,29 @@ function setTab(t){
   $('#tabList').setAttribute('aria-selected', t==='list');
   $('#tabHist').setAttribute('aria-selected', t==='hist');
   $('#viewDash').hidden = t!=='dash'; $('#viewInput').hidden = t!=='input'; $('#viewList').hidden = t!=='list'; $('#viewHist').hidden = t!=='hist';
+  Object.keys(LIB_TABS).forEach(k => $('#' + LIB_TABS[k].btn).setAttribute('aria-selected', t===k));
+  $('#viewLibur').hidden = !LIB_TABS[t];
+  if (LIB_TABS[t]) openLibur(LIB_TABS[t].v);
   render();
+  window.scrollTo(0,0);
 }
-const TITLES = { dash:'Dashboard', input:'Input stok', list:'Daftar barang', hist:'Riwayat' };
+const TITLES = { dash:'Dashboard', input:'Input stok', list:'Daftar barang', hist:'Riwayat',
+  libStatus:'Status supplier', libPo:'Batas PO supplier', libCal:'Kalender libur supplier', libForm:'Isi jadwal libur' };
+
+/* ---------- menu Libur Supplier (halaman libur-supplier/ dimuat di dalam frame) ---------- */
+function openLibur(v){
+  const f = $('#liburFrame');
+  if (!f.getAttribute('src')) f.src = 'libur-supplier/libur.html?embed=1&tab=' + v;
+  else { try{ f.contentWindow.postMessage({ liburTab: v }, '*'); }catch(_){} }
+}
+window.addEventListener('message', e => {
+  const v = e.data && e.data.liburNav; if (!v) return;
+  const k = Object.keys(LIB_TABS).find(x => LIB_TABS[x].v === v);
+  if (k && S.tab !== k){
+    S.tab = k; $('#pageTitle').textContent = TITLES[k];
+    Object.keys(LIB_TABS).forEach(x => $('#' + LIB_TABS[x].btn).setAttribute('aria-selected', x===k));
+  }
+});
 function openDrawer(o){
   $('#drawer').classList.toggle('open', o);
   $('#scrim').hidden = !o;
@@ -1226,6 +1260,7 @@ $('#tabDash').onclick = () => setTab('dash');
 $('#tabInput').onclick = () => setTab('input');
 $('#tabList').onclick = () => setTab('list');
 $('#tabHist').onclick = () => setTab('hist');
+Object.keys(LIB_TABS).forEach(k => { $('#' + LIB_TABS[k].btn).onclick = () => setTab(k); });
 
 /* input stok lewat pencarian + tambah barang baru */
 const D = { mode:'pick', chosen:null };
