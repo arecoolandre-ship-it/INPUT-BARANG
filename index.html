@@ -1237,7 +1237,7 @@ function setTab(t){
   $('#viewLibur').hidden = !LIB_TABS[t];
   $('#tabKed').setAttribute('aria-selected', t==='ked');
   $('#viewKed').hidden = t!=='ked';
-  if (t==='ked' && !$('#kedFrame').getAttribute('src')) $('#kedFrame').src = '../KEDATANGAN-SUPPLIER/?embed=1';
+  if (t==='ked' && !$('#kedFrame').getAttribute('src')) $('#kedFrame').src = 'kedatangan/?embed=1';
   if (LIB_TABS[t]) openLibur(LIB_TABS[t].v);
   render();
   window.scrollTo(0,0);
