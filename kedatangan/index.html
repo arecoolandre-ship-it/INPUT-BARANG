@@ -111,8 +111,8 @@
 </main>
 
 <dialog id="upDlg">
-  <h3>Upload file RCV DAILY</h3>
-  <p class="msg" style="color:var(--muted);margin-top:0">Hanya baris departemen DELICA yang dibaca, departemen lain diabaikan. Satu tanggal hanya bisa diupload satu kali.</p>
+  <h3>Upload file penerimaan barang</h3>
+  <p class="msg" style="color:var(--muted);margin-top:0">Bisa file RCV DAILY atau file DAILY RECEIVED OOS (dikenali otomatis). Hanya barang DELICA yang dibaca, lainnya diabaikan. Satu tanggal hanya bisa diupload satu kali.</p>
   <label class="f"><span>Kunci admin</span><input id="upPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan kunci"></label>
   <label class="f"><span>File Excel (.xlsx)</span><input id="upFile" type="file" accept=".xlsx,.xls"></label>
   <div id="upPrev"></div>
@@ -177,11 +177,11 @@ function render(){
   renderChips();
   const v = $('#view');
   if (!S.loaded){ v.innerHTML = '<div class="empty-box">Memuat data…</div>'; return; }
-  if (!S.dates.length){ v.innerHTML = '<div class="empty-box">Belum ada data kedatangan. Admin bisa mengupload file RCV DAILY lewat tombol Upload file.</div>'; return; }
+  if (!S.dates.length){ v.innerHTML = '<div class="empty-box">Belum ada data kedatangan. Admin bisa mengupload file penerimaan (RCV DAILY atau DAILY RECEIVED OOS) lewat tombol Upload file.</div>'; return; }
   const groups = groupItems(S.items);
   const all = groups.flatMap(g => g.pos);
   const cnt = s => all.filter(p => p.status === s).length;
-  const unver = all.filter(p => p.items.some(o => !o.verif)).length;
+  const unver = all.filter(p => p.po !== '-' && p.items.some(o => !o.verif)).length;
   const q = S.q.trim().toLowerCase();
   const shown = groups.map(g => {
     const supHit = !q || g.supplier.toLowerCase().includes(q);
@@ -198,12 +198,14 @@ function render(){
     '<div class="stat"><b>' + unver + '</b><span>PO belum diverifikasi</span></div></div>';
   if (!shown.length) h += '<div class="empty-box">Tidak ada data yang cocok.</div>';
   shown.forEach(g => {
-    h += '<section class="sup"><h3><span>' + esc(g.supplier) + '</span><small>' + g.pos.length + ' PO</small></h3>';
+    h += '<section class="sup"><h3><span>' + esc(g.supplier) + '</span><small>' + g.pos.filter(p => p.po !== '-').length ? g.pos.length + ' PO</small></h3>' : g.pos.reduce((n, p) => n + p.items.length, 0) + ' barang</small></h3>';
     g.pos.forEach(p => {
       const rec = [...new Set(p.items.map(o => o.receiving).filter(Boolean))].join(', ');
       const ver = [...new Set(p.items.map(o => o.verif).filter(Boolean))].join(', ');
       const unv = p.items.some(o => !o.verif);
-      h += '<div class="po"><div class="poh"><span class="pon">PO ' + esc(p.po) + '</span><span class="pill ' + p.status + '">' + STATUS_TXT[p.status] + '</span></div>' +
+      h += (p.po === '-')
+        ? '<div class="po"><div class="poh"><span class="pon">Jumlah diterima</span></div><div class="who">Checker: ' + esc(rec || '-') + '</div>'
+        : '<div class="po"><div class="poh"><span class="pon">PO ' + esc(p.po) + '</span><span class="pill ' + p.status + '">' + STATUS_TXT[p.status] + '</span></div>' +
         '<div class="who">Terima: ' + esc(rec || '-') + ' &middot; ' + (ver && !unv ? 'Verifikasi: ' + esc(ver) : '<span class="nv">Belum diverifikasi</span>') + '</div>';
       p.items.forEach(o => {
         const st = itemStatus(o);
@@ -258,6 +260,57 @@ function toISO(v){
   return '';
 }
 const num = v => { const n = Number(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+// Format 2: DAILY RECEIVED OOS (hanya jumlah diterima, tanpa PO). Hanya barang DELICA:
+// departemen berawalan DELI, atau SKU ada di daftar barang DELICA kita.
+const DELICA_SKU = new Set('10029893,10031209,10031216,10031223,10031230,10031247,10031254,10031261,10111215,10111253,10111284,10111321,10112694,10143575,10164846,10206294,10216620,10219140,10277409,10277423,10277447,10371060,10371084,10407134,10485323,10502587,10506363,10535127,10535158,10535172,10535196,10535219,10550571,10584026,10584552,10595145,10643082,10643099,10700280,10741573,11274827,1486667,1487299,1487930,1509632,3817025,4237020,4408369,4516958,4772095,4918332,4935391,4935445,4935452,4935469,545815,545822,545839,545846,545853,548557,548564,548571,548588,548595,554022,554046,554060,6620417,7436628,7623851,7752360,8136763,8136770,8196354,8676399,8906380,9057470,9057487,9080515,9096868,9096875,9098657,9113046,9124271,9163645,9163652,9163669,9163676,9163683,9163690,9163706,9163829,9208117,9232020,9335172,9335202,9405516,9415829,9490499,9654686,9654808,9690950,9690967,9702639,9800243,9821187,9821217,9821255,9821279,9857780,9908062,9912458,9944503'.split(','));
+const BLN_ID = { januari:1, februari:2, maret:3, april:4, mei:5, juni:6, juli:7, agustus:8, september:9, oktober:10, november:11, desember:12 };
+function tglIndo(v){
+  const iso = toISO(v); if (iso) return iso;
+  const m = String(v ?? '').toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+  if (m && BLN_ID[m[2]]) return m[3] + '-' + String(BLN_ID[m[2]]).padStart(2,'0') + '-' + m[1].padStart(2,'0');
+  return '';
+}
+function cariDaily(wb){
+  for (const n of wb.SheetNames){
+    const grid = XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:'' });
+    const hi = grid.findIndex(r => r.some(c => String(c).trim().toUpperCase() === 'DAILY RECEIVED') && r.some(c => String(c).trim().toUpperCase() === 'ITEMCODE'));
+    if (hi >= 0) return { grid, hi };
+  }
+  return null;
+}
+function parseDaily(f){
+  const grid = f.grid, hi = f.hi;
+  const head = grid[hi].map(c => String(c).trim().toUpperCase());
+  const col = n => head.indexOf(n);
+  const need = ['ITEMCODE','ITEM DESCRIPTION','SUPPLIER NAME','DAILY RECEIVED'];
+  const miss = need.filter(n => col(n) < 0);
+  if (miss.length) throw new Error('Kolom tidak ditemukan: ' + miss.join(', '));
+  let date = '';
+  for (let i = 0; i < hi && !date; i++) for (const c of grid[i]) { const d = tglIndo(c); if (d) { date = d; break; } }
+  if (!date) throw new Error('Tanggal penerimaan tidak ditemukan di bagian atas file.');
+  const iD = col('DEPT'), iC = col('CHECKER NAME'), iT = col('RCV TIME');
+  const rows = [], seen = new Set();
+  let total = 0;
+  grid.slice(hi + 1).forEach(r => {
+    const sku = String(r[col('ITEMCODE')] ?? '').trim().replace(/\.0$/, '');
+    if (!sku) return;
+    total++;
+    const dept = iD >= 0 ? String(r[iD]).trim().toUpperCase() : '';
+    if (!/^DELI/.test(dept) && !DELICA_SKU.has(sku.replace(/^0+/, ''))) return;
+    const q = num(r[col('DAILY RECEIVED')]);
+    const key = sku + '|' + q + '|' + (iT >= 0 ? r[iT] : '');
+    if (seen.has(key)) return;             // baris kembar persis dilewati
+    seen.add(key);
+    const who = iC >= 0 ? String(r[iC]).trim() : '';
+    rows.push(['', '-', sku, String(r[col('ITEM DESCRIPTION')]).trim(), String(r[col('SUPPLIER NAME')]).trim() || '(tanpa supplier)', q, q, who, who]);
+  });
+  if (!rows.length) throw new Error('Tidak ada barang DELICA di file ini (' + total + ' barang dari departemen lain diabaikan). Tidak ada yang disimpan.');
+  return { date, rows, fmt:'daily' };
+}
+function parseFile(wb){
+  const f = cariDaily(wb);
+  return f ? parseDaily(f) : Object.assign(parseRcv(wb), { fmt:'rcv' });
+}
 // Membaca sheet "Recap By SKU", hanya departemen DELICA
 function parseRcv(wb){
   const name = wb.SheetNames.find(n => /^recap by sku$/i.test(n.trim())) || wb.SheetNames[0];
@@ -296,10 +349,14 @@ $('#upFile').addEventListener('change', async e => {
   try{
     if (typeof XLSX === 'undefined') throw new Error('Pembaca Excel belum termuat. Periksa internet lalu muat ulang halaman.');
     const wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
-    const r = parseRcv(wb);
+    const r = parseFile(wb);
     U.rows = r.rows; U.date = r.date;
     const items = r.rows.map(a => ({ supplier:a[4], po:a[1], qOrder:a[5], qRcv:a[6], name:a[3] }));
     const g = groupItems(items), pos = g.flatMap(x => x.pos);
+    if (r.fmt === 'daily'){
+      $('#upPrev').innerHTML = '<div class="prev"><b>' + esc(dateLabel(r.date)) + '</b><br>Format DAILY RECEIVED OOS<br>' + r.rows.length + ' barang DELICA, ' + g.length + ' supplier (hanya jumlah diterima)</div>';
+      $('#upSend').disabled = false; return;
+    }
     const bad = items.filter(o => itemStatus(o) !== 'ok');
     $('#upPrev').innerHTML = '<div class="prev"><b>' + esc(dateLabel(r.date)) + '</b><br>' + r.rows.length + ' barang, ' + pos.length + ' PO, ' + g.length + ' supplier (Delica)<br>' +
       pos.filter(p => p.status === 'short').length + ' PO kurang kirim, ' + pos.filter(p => p.status === 'none').length + ' PO tidak datang' +
